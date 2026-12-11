@@ -1,0 +1,28 @@
+# Pinned versions tested on macOS (Apple Silicon), Python 3.13.
+# scikit-learn is held below 1.8: CausalML 0.18 passes `penalty=` to
+# LogisticRegressionCV, which scikit-learn 1.8+ no longer accepts.
+pandas==3.1.2
+numpy==2.5.5
+scipy==1.18.1
+statsmodels==0.15.0
+scikit-learn==1.7.2
+scikit-uplift==0.7.1
+causalml==0.18.0
+lightgbm==4.7.0
+shap==0.54.1
+plotly==7.2.0
+kaleido==1.5.2
+matplotlib==3.11.2
+streamlit==1.68.0
+pyarrow==26.0.1
+joblib==1.6.0
+# notebooks
+jupyter==1.1.1
+ipykernel==7.4.0
+nbformat==5.11.1
+nbconvert==7.18.0
+# quality
+pytest==9.2.0
+pytest-cov==7.1.0
+ruff==0.17.7
+black==26.12.0

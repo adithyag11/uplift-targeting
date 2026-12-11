@@ -95,7 +95,7 @@ rare purchases (0.3% of users).
 Requires Python 3.11+ (tested on 3.13, macOS Apple Silicon, 8–16 GB RAM, no GPU).
 
 ```bash
-git clone <repo> && cd uplift-targeting
+git clone https://github.com/adithyag11/uplift-targeting.git && cd uplift-targeting
 make install          # creates .venv, installs pinned requirements and the package
 make all              # data, v2 results (~11 min), v1 results (~9 min), Criteo (~1.5 min),
                       # notebooks and the business report (the PDF step needs Chrome)

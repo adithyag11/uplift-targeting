@@ -1,0 +1,131 @@
+{
+  "n_rows": 64000,
+  "n_train": 44800,
+  "n_test": 19200,
+  "aov_train": 115.27064356435643,
+  "margin": 0.3,
+  "cost_per_email": 0.002976190476190476,
+  "discount": 0.15,
+  "population": 64000,
+  "best_model_conversion": "t_learner",
+  "best_model_spend": "s_learner",
+  "best_model_visit": "t_learner",
+  "best_average_campaign": "mens",
+  "recommended_share_uplift": 0.9,
+  "recommended_share_response": 1.0,
+  "recommended_share_spend": 0.87,
+  "headline": {
+    "Email by uplift": {
+      "share": 0.9,
+      "contacts": 57600.0,
+      "incr_conversions": 331.4009316335264,
+      "incr_revenue": 23057.386299727903,
+      "send_cost": 171.42857142857142,
+      "discount_cost": 10068.813926255536,
+      "email_cost": 10240.242497684107,
+      "incr_profit": -3323.026607765736
+    },
+    "Email likely buyers": {
+      "share": 1.0,
+      "contacts": 64000.0,
+      "incr_conversions": 459.218575869846,
+      "incr_revenue": 43307.26528765612,
+      "send_cost": 190.47619047619045,
+      "discount_cost": 13693.012535746586,
+      "email_cost": 13883.488726222777,
+      "incr_profit": -891.309139925941
+    },
+    "Email by spend uplift": {
+      "share": 0.87,
+      "contacts": 55680.0,
+      "incr_conversions": 328.1904481753588,
+      "incr_revenue": 28562.519456466398,
+      "send_cost": 165.7142857142857,
+      "discount_cost": 11176.524610279366,
+      "email_cost": 11342.238895993652,
+      "incr_profit": -2773.483059053733
+    },
+    "Email everyone (random order)": {
+      "share": 1.0,
+      "contacts": 64000.0,
+      "incr_conversions": 430.5381727158948,
+      "incr_revenue": 34594.04255319149,
+      "send_cost": 190.47619047619045,
+      "discount_cost": 12418.723404255317,
+      "email_cost": 12609.199594731508,
+      "incr_profit": -2230.986828774063
+    }
+  },
+  "profit_ci": {
+    "Email by uplift": {
+      "ci_low": -11348.788654161941,
+      "ci_high": 3248.524104999936,
+      "p_positive": 0.16
+    },
+    "Email likely buyers": {
+      "ci_low": -9933.889985206019,
+      "ci_high": 6243.0474951277665,
+      "p_positive": 0.42
+    },
+    "Email everyone": {
+      "ci_low": -10668.733136658924,
+      "ci_high": 3770.2432087728744,
+      "p_positive": 0.27666666666666667
+    },
+    "uplift_minus_everyone": {
+      "ci_low": -4494.4199132884605,
+      "ci_high": 2148.409175046605,
+      "p_positive": 0.29
+    },
+    "uplift_minus_response": {
+      "ci_low": -5277.4931692954115,
+      "ci_high": 160.45240437739383,
+      "p_positive": 0.04666666666666667
+    }
+  },
+  "explain": {
+    "mens": {
+      "surrogate_r2": 0.9987266374910839
+    },
+    "womens": {
+      "surrogate_r2": 0.9979722282197943
+    },
+    "profiles": {
+      "persuadables": "Top 10% predicted uplift (persuadables): 37% are 'Channel: Multichannel' (vs 12% overall); spend in past year ($) averages $591 vs $241 overall; 87% are 'Bought women's items' (vs 56% overall); 85% are 'Bought men's items' (vs 55% overall).",
+      "bottom_decile": "Bottom 10% predicted uplift: 81% are 'Zip code: Rural' (vs 15% overall); 8% are 'Zip code: Urban' (vs 40% overall); 11% are 'Zip code: Suburban' (vs 45% overall); 19% are 'Channel: Multichannel' (vs 12% overall).",
+      "sleeping_dogs": "Negative predicted uplift (sleeping dogs): 100% are 'Zip code: Rural' (vs 15% overall); 25% are 'Channel: Multichannel' (vs 12% overall); 0% are 'Zip code: Suburban' (vs 45% overall); 0% are 'Zip code: Urban' (vs 40% overall).",
+      "n_sleeping_dogs_test": 396,
+      "share_sleeping_dogs_test": 0.020625
+    },
+    "sleeping_dogs_observed_effect": {
+      "mean_treated": 0.025735294117647058,
+      "mean_control": 0.008064516129032258,
+      "ate": 0.0176707779886148,
+      "ci_low": -0.00701038914531046,
+      "ci_high": 0.04235194512254006,
+      "relative_lift": 2.191176470588235,
+      "p_value": 0.1600194611789164,
+      "n_treated": 272,
+      "n_control": 124
+    },
+    "bottom_decile_observed_effect": {
+      "mean_treated": 0.01761102603369066,
+      "mean_control": 0.006514657980456026,
+      "ate": 0.011096368053234634,
+      "ci_low": 0.0015250288306690955,
+      "ci_high": 0.020667707275800175,
+      "relative_lift": 1.7032924961715163,
+      "p_value": 0.02309665835237051,
+      "n_treated": 1306,
+      "n_control": 614
+    }
+  },
+  "target_list": {
+    "contacted": 45759,
+    "mens": 32181,
+    "womens": 13578,
+    "none": 18241
+  },
+  "balance_max_abs_smd": 0.016359543173779502,
+  "runtime_seconds": 533.3669018745422
+}

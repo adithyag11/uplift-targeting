@@ -23,6 +23,7 @@ MODEL_COLORS = {
     "uplift_rf": SERIES[4],
     "x_learner": SERIES[5],
     "dr_learner": SERIES[6],
+    "ensemble": SERIES[7],
     "random": NEUTRAL,
 }
 STRATEGY_COLORS = {

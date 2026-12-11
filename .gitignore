@@ -11,5 +11,5 @@ htmlcov/
 # raw data is downloaded by `make data`
 data/raw/
 # large model binaries are rebuilt by `make all`
-artifacts/models/
+artifacts/**/models/
 artifacts/criteo/*.parquet

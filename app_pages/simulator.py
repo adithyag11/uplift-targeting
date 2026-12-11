@@ -109,7 +109,7 @@ if max_share < 1:
         annotation_text="over limit",
         annotation_position="top right",
     )
-st.plotly_chart(fig, use_container_width=True)
+st.plotly_chart(fig, width="stretch")
 
 # --- Strategy table -------------------------------------------------------------------------
 st.subheader(
@@ -136,7 +136,7 @@ st.dataframe(
         {"Share emailed": "{:.0%}", "Emails": "{:,.0f}", "Extra conversions": "{:,.0f}"} | money_fmt
     ),
     hide_index=True,
-    use_container_width=True,
+    width="stretch",
 )
 st.caption(
     "Shares here are picked on the test data, so they are slightly optimistic; use them to "
@@ -175,7 +175,7 @@ with st.expander("Sensitivity: how the answer changes with discount and margin")
             }
         ),
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
     )
     st.caption(f"Profit in {symbol} for {population:,} customers, at the current send cost.")
 
@@ -224,4 +224,4 @@ st.download_button(
     "text/csv",
     type="primary",
 )
-st.dataframe(export.head(20), hide_index=True, use_container_width=True)
+st.dataframe(export.head(20), hide_index=True, width="stretch")

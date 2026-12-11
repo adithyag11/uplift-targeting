@@ -52,6 +52,7 @@ MODEL_LABELS = {
     "uplift_rf": "Uplift random forest",
     "x_learner": "X-learner",
     "dr_learner": "DR-learner",
+    "ensemble": "Ensemble (average)",
 }
 
 # Small, heavily regularised LightGBM settings: conversions are rare (~1%), so deep trees overfit.
@@ -148,9 +149,15 @@ class UpliftModel:
                 random_state=s,
                 n_jobs=4,
                 **self.params,
-            ).fit(Xv, np.where(t == 1, "treatment", "control"), y)
+            ).fit(Xv, treatment=np.where(t == 1, "treatment", "control"), y=y)
         elif n in ("x_learner", "dr_learner"):
             self.model_ = self._fit_meta(Xv, t, y)
+        elif n == "ensemble":
+            # params = {"members": [[name, params], ...]}: average of the members' uplift
+            self.model_ = [
+                UpliftModel(m, self.binary, p, self.seed).fit(X, t, y)
+                for m, p in self.params["members"]
+            ]
         else:
             raise ValueError(f"Unknown model '{n}'")
         return self
@@ -174,10 +181,10 @@ class UpliftModel:
         else:
             m = BaseDRLearner(learner=_base(self.params, False, self.seed), control_name="control")
             # DR-learner cross-fits internally; fix its fold seed for reproducibility
-            m.fit(Xv, treat, y, p={"treatment": p}, seed=self.seed)
+            m.fit(Xv, treatment=treat, y=y, p={"treatment": p}, seed=self.seed)
             self._meta_p = t.mean()
             return m
-        m.fit(Xv, treat, y, p={"treatment": p})
+        m.fit(Xv, treatment=treat, y=y, p={"treatment": p})
         self._meta_p = t.mean()
         return m
 
@@ -203,6 +210,8 @@ class UpliftModel:
             if n == "x_learner":
                 return np.asarray(self.model_.predict(Xv, p=p), float).ravel()
             return np.asarray(self.model_.predict(Xv), float).ravel()
+        if n == "ensemble":
+            return np.mean([m.predict(X) for m in self.model_], axis=0)
         raise ValueError(f"Unknown model '{n}'")
 
     def __repr__(self) -> str:

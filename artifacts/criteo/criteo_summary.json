@@ -7,7 +7,7 @@
   "conversion_rate": 0.0029163924575810467,
   "models": [
     "t_learner",
-    "class_transformation"
+    "dr_learner"
   ],
-  "total_seconds": 59.210986852645874
+  "total_seconds": 77.6229817867279
 }

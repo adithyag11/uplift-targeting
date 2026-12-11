@@ -6,7 +6,8 @@ fixed seed in :mod:`config`.
 
 Leakage guard: :func:`features.split` is called once, in :func:`run`. Tuning, model selection,
 the choice of contact share and the economics (average order value) use the training rows only.
-The test rows are used once, to report results.
+The test rows are used once per selection version, to report results (v1 and v2 were each
+evaluated once; see docs/v2_plan.md).
 """
 
 from __future__ import annotations
@@ -25,7 +26,7 @@ from . import config, experiment, explain, features, plots, policy, simulator
 from . import evaluation as ev
 from .data import load_hillstrom
 from .models import BINARY_MODELS, MODEL_LABELS, REGRESSION_MODELS, UPLIFT_MODELS, UpliftModel
-from .tuning import tune
+from .tuning import ensemble_cv, tune
 
 warnings.filterwarnings("ignore")
 
@@ -63,21 +64,37 @@ def _jsonable(obj):
 # Modelling
 # --------------------------------------------------------------------------------------------
 def fit_all_models(
-    train: pd.DataFrame, test: pd.DataFrame, outcomes: list[str], start: float
+    train: pd.DataFrame,
+    test: pd.DataFrame,
+    outcomes: list[str],
+    start: float,
+    selection: str = "v2",
 ) -> tuple[pd.DataFrame, dict, pd.DataFrame]:
     """Tune (CV on train), refit on train and predict the whole test set, for every
-    outcome x campaign x model. Returns (cv summary, fitted models, test predictions)."""
+    outcome x campaign x model. Returns (cv summary, fitted models, test predictions).
+
+    ``selection="v2"`` uses repeated CV for conversion and adds the averaging ensemble as a
+    candidate (see docs/v2_plan.md); ``"v1"`` is the original single 5-fold CV.
+    """
     X_test_all = features.encode(test)
     cv_rows, fitted, preds = [], {}, {}
     for outcome in outcomes:
         binary = outcome != "spend"
+        repeats = (
+            config.CV_REPEATS_CONVERSION if selection == "v2" and outcome == "conversion" else 1
+        )
         for campaign in config.CAMPAIGNS:
             cd = features.campaign_data(train, campaign)
+            y = cd.y[outcome]
+            members = []
             for name in OUTCOME_MODELS[outcome]:
-                res = tune(name, cd.X, cd.t, cd.y[outcome], outcome)
-                model = UpliftModel(name, binary, res["params"]).fit(cd.X, cd.t, cd.y[outcome])
+                res = tune(name, cd.X, cd.t, y, outcome, repeats=repeats)
+                model = UpliftModel(name, binary, res["params"]).fit(cd.X, cd.t, y)
                 fitted[(outcome, campaign, name)] = model
                 preds[f"{outcome}|{campaign}|{name}"] = model.predict(X_test_all)
+                if name in UPLIFT_MODELS:
+                    members.append((name, res["params"], res["oof"]))
+                    folds = res["folds"]
                 cv_rows.append(
                     {
                         "outcome": outcome,
@@ -86,17 +103,61 @@ def fit_all_models(
                         "params": json.dumps(res["params"]),
                         "cv_qini": res["cv_qini"],
                         "cv_qini_sd": res["cv_qini_sd"],
+                        "cv_repeats": repeats,
                         "tuning_seconds": res["table"]["seconds"].sum(),
                     }
                 )
                 _log(f"{outcome:10s} {campaign:6s} {name:20s} cv_qini={res['cv_qini']:.4f}", start)
+            if selection == "v2":
+                t0 = time.time()
+                mean, sd = ensemble_cv(
+                    [m[2] for m in members], cd.t, y, folds=folds, repeats=repeats
+                )
+                params = {"members": [[m[0], m[1]] for m in members]}
+                model = UpliftModel("ensemble", binary, params).fit(cd.X, cd.t, y)
+                fitted[(outcome, campaign, "ensemble")] = model
+                preds[f"{outcome}|{campaign}|ensemble"] = model.predict(X_test_all)
+                cv_rows.append(
+                    {
+                        "outcome": outcome,
+                        "campaign": campaign,
+                        "model": "ensemble",
+                        "params": json.dumps(params),
+                        "cv_qini": mean,
+                        "cv_qini_sd": sd,
+                        "cv_repeats": repeats,
+                        "tuning_seconds": time.time() - t0,
+                    }
+                )
+                _log(f"{outcome:10s} {campaign:6s} {'ensemble':20s} cv_qini={mean:.4f}", start)
     return pd.DataFrame(cv_rows), fitted, pd.DataFrame(preds)
 
 
-def select_best(cv: pd.DataFrame, outcome: str) -> str:
-    """Best uplift model family for ``outcome``: highest CV Qini averaged over both campaigns."""
-    s = cv[(cv.outcome == outcome) & cv.model.isin(UPLIFT_MODELS)]
-    return s.groupby("model")["cv_qini"].mean().idxmax()
+def models_for(cv: pd.DataFrame, outcome: str, campaign: str | None = None) -> list[str]:
+    """Models that were fitted for an outcome (in the order they were fitted)."""
+    s = cv[cv.outcome == outcome]
+    if campaign is not None:
+        s = s[s.campaign == campaign]
+    return list(dict.fromkeys(s["model"]))
+
+
+def select_best(cv: pd.DataFrame, outcome: str, selection: str = "v2") -> dict[str, str]:
+    """Chosen uplift model per campaign for ``outcome``, using training-set CV only.
+
+    v1: one family for both campaigns, highest CV Qini averaged over the campaigns.
+    v2: each campaign picks its own model (the ensemble included).
+    """
+    s = cv[(cv.outcome == outcome) & cv.model.isin(UPLIFT_MODELS + ["ensemble"])]
+    if selection == "v1":
+        s = s[s.model != "ensemble"]
+        fam = s.groupby("model")["cv_qini"].mean().idxmax()
+        return {c: fam for c in config.CAMPAIGNS}
+    return {c: s[s.campaign == c].set_index("model")["cv_qini"].idxmax() for c in config.CAMPAIGNS}
+
+
+def _params(cv: pd.DataFrame, outcome: str, campaign: str, name: str) -> dict:
+    row = cv[(cv.outcome == outcome) & (cv.campaign == campaign) & (cv.model == name)]
+    return json.loads(row["params"].iloc[0])
 
 
 def evaluate_test(
@@ -111,7 +172,11 @@ def evaluate_test(
             t = (sub[config.TREATMENT_COL] == config.CAMPAIGNS[campaign]).astype(int).to_numpy()
             y = sub[outcome].to_numpy()
             W = ev.bootstrap_weights(t, n_boot, seed=config.SEED + i)
-            for name in OUTCOME_MODELS[outcome]:
+            for name in [
+                m
+                for m in OUTCOME_MODELS[outcome] + ["ensemble"]
+                if f"{outcome}|{campaign}|{m}" in preds
+            ]:
                 score = preds[f"{outcome}|{campaign}|{name}"].to_numpy()[mask.to_numpy()]
                 b = ev.bootstrap(score, y, t, weights=W)
                 boot_samples[(outcome, campaign, name)] = b.samples
@@ -129,10 +194,11 @@ def evaluate_test(
     return pd.DataFrame(rows), boot_samples
 
 
-def paired_differences(boot: dict, outcome: str, best: str) -> pd.DataFrame:
-    """Bootstrap the Qini-coefficient difference between the best model and each baseline."""
+def paired_differences(boot: dict, outcome: str, best_by_campaign: dict) -> pd.DataFrame:
+    """Bootstrap the Qini-coefficient difference between the chosen model and each baseline."""
     rows = []
     for campaign in config.CAMPAIGNS:
+        best = best_by_campaign[campaign]
         for other in ("response", "random"):
             d = (
                 boot[(outcome, campaign, best)]["qini_coef"]
@@ -154,7 +220,11 @@ def paired_differences(boot: dict, outcome: str, best: str) -> pd.DataFrame:
 
 
 def oof_policy_predictions(
-    train: pd.DataFrame, cv: pd.DataFrame, best: str, best_spend: str, folds: int = config.CV_FOLDS
+    train: pd.DataFrame,
+    cv: pd.DataFrame,
+    best: dict,
+    best_spend: dict,
+    folds: int = config.CV_FOLDS,
 ) -> pd.DataFrame:
     """Out-of-fold predictions for every training customer (both campaigns), used to choose the
     contact share without touching the test set."""
@@ -164,18 +234,15 @@ def oof_policy_predictions(
     skf = StratifiedKFold(n_splits=folds, shuffle=True, random_state=config.SEED)
     specs = [
         ("uplift", "conversion", best),
-        ("response", "conversion", "response"),
+        ("response", "conversion", {c: "response" for c in config.CAMPAIGNS}),
         ("spend_uplift", "spend", best_spend),
     ]
     for tr_idx, va_idx in skf.split(X, strata):
         fold_train = train.iloc[tr_idx]
-        for prefix, outcome, name in specs:
+        for prefix, outcome, chosen in specs:
             for campaign in config.CAMPAIGNS:
-                params = json.loads(
-                    cv[(cv.outcome == outcome) & (cv.campaign == campaign) & (cv.model == name)][
-                        "params"
-                    ].iloc[0]
-                )
+                name = chosen[campaign]
+                params = _params(cv, outcome, campaign, name)
                 cd = features.campaign_data(fold_train, campaign)
                 m = UpliftModel(name, outcome != "spend", params).fit(cd.X, cd.t, cd.y[outcome])
                 out.loc[train.index[va_idx], f"{prefix}_{campaign}"] = m.predict(X.iloc[va_idx])
@@ -185,7 +252,7 @@ def oof_policy_predictions(
 
 
 def policy_frame(
-    test: pd.DataFrame, preds: pd.DataFrame, best: str, best_spend: str
+    test: pd.DataFrame, preds: pd.DataFrame, best: dict, best_spend: dict
 ) -> pd.DataFrame:
     """Test-set frame with the scores the simulator needs."""
     f = pd.DataFrame(
@@ -198,9 +265,9 @@ def policy_frame(
         }
     )
     for c in config.CAMPAIGNS:
-        f[f"uplift_{c}"] = preds[f"conversion|{c}|{best}"].to_numpy()
+        f[f"uplift_{c}"] = preds[f"conversion|{c}|{best[c]}"].to_numpy()
         f[f"response_{c}"] = preds[f"conversion|{c}|response"].to_numpy()
-        f[f"spend_uplift_{c}"] = preds[f"spend|{c}|{best_spend}"].to_numpy()
+        f[f"spend_uplift_{c}"] = preds[f"spend|{c}|{best_spend[c]}"].to_numpy()
     return f
 
 
@@ -281,7 +348,13 @@ def run(
     outcomes: list[str] | None = None,
     n_boot: int = config.N_BOOTSTRAP,
     csv_path: Path | None = None,
+    selection: str = "v2",
+    artifacts: Path | None = None,
 ) -> dict:
+    if selection not in ("v1", "v2"):
+        raise ValueError("selection must be 'v1' or 'v2'")
+    if artifacts is not None:
+        config.set_artifacts_root(Path(artifacts))
     start = time.time()
     _dirs()
     outcomes = outcomes or ["conversion", "visit", "spend"]
@@ -321,19 +394,20 @@ def run(
     _log("experiment checks done", start)
 
     # 3. Models --------------------------------------------------------------------------------
-    cv, fitted, preds = fit_all_models(train, test, outcomes, start)
+    cv, fitted, preds = fit_all_models(train, test, outcomes, start, selection)
     cv.to_csv(config.TABLES_DIR / "cv_results.csv", index=False)
     preds.insert(0, "customer_id", test["customer_id"].to_numpy())
     preds.to_parquet(config.ARTIFACTS / "test_predictions.parquet", index=False)
     preds = preds.drop(columns="customer_id")
-    best = select_best(cv, "conversion")
-    best_spend = select_best(cv, "spend") if "spend" in outcomes else best
-    _log(f"best conversion model (CV): {best}; best spend model (CV): {best_spend}", start)
+    chosen = {o: select_best(cv, o, selection) for o in outcomes}
+    best = chosen["conversion"]
+    best_spend = chosen.get("spend", best)
+    _log(f"[{selection}] chosen by CV: conversion {best}; spend {best_spend}", start)
 
     # 4. Test evaluation -----------------------------------------------------------------------
     metrics, boot = evaluate_test(test, preds, outcomes, n_boot)
     metrics.to_csv(config.TABLES_DIR / "test_metrics.csv", index=False)
-    diffs = pd.concat([paired_differences(boot, o, select_best(cv, o)) for o in outcomes])
+    diffs = pd.concat([paired_differences(boot, o, chosen[o]) for o in outcomes])
     diffs.to_csv(config.TABLES_DIR / "paired_differences.csv", index=False)
     curves_out = {}
     for outcome in outcomes:
@@ -343,7 +417,7 @@ def run(
             t = (sub[config.TREATMENT_COL] == config.CAMPAIGNS[campaign]).astype(int).to_numpy()
             y = sub[outcome].to_numpy()
             curves = {}
-            for name in OUTCOME_MODELS[outcome]:
+            for name in models_for(cv, outcome, campaign):
                 x, v = ev.qini_curve(
                     preds[f"{outcome}|{campaign}|{name}"].to_numpy()[mask.to_numpy()], y, t
                 )
@@ -371,7 +445,7 @@ def run(
                 ),
                 config.FIGURES_DIR / f"qini_coef_{outcome}_{campaign}.png",
             )
-            sel = select_best(cv, outcome)
+            sel = chosen[outcome][campaign]
             dec = ev.decile_table(
                 preds[f"{outcome}|{campaign}|{sel}"].to_numpy()[mask.to_numpy()], y, t
             )
@@ -574,15 +648,11 @@ def run(
     for campaign in config.CAMPAIGNS:
         cd = features.campaign_data(df, campaign)
         for prefix, outcome, name in (
-            ("uplift", "conversion", best),
+            ("uplift", "conversion", best[campaign]),
             ("response", "conversion", "response"),
-            ("spend_uplift", "spend", best_spend),
+            ("spend_uplift", "spend", best_spend[campaign]),
         ):
-            params = json.loads(
-                cv[(cv.outcome == outcome) & (cv.campaign == campaign) & (cv.model == name)][
-                    "params"
-                ].iloc[0]
-            )
+            params = _params(cv, outcome, campaign, name)
             final[f"{prefix}_{campaign}"] = UpliftModel(name, outcome != "spend", params).fit(
                 cd.X, cd.t, cd.y[outcome]
             )
@@ -591,6 +661,7 @@ def run(
             "models": final,
             "best": best,
             "best_spend": best_spend,
+            "selection": selection,
             "aov": aov,
             "feature_names": features.feature_names(),
             "best_avg_campaign": best_avg,
@@ -641,7 +712,8 @@ def run(
         "population": population,
         "best_model_conversion": best,
         "best_model_spend": best_spend,
-        "best_model_visit": select_best(cv, "visit") if "visit" in outcomes else None,
+        "best_model_visit": chosen.get("visit"),
+        "selection": selection,
         "best_average_campaign": best_avg,
         "recommended_share_uplift": share_uplift,
         "recommended_share_response": share_response,

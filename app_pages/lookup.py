@@ -17,7 +17,8 @@ models = bundle["models"]
 st.title("Customer lookup")
 st.caption(
     "Enter a customer's traits to see how much each campaign is expected to change their "
-    f"chance of buying, and what to send them. Model: {MODEL_LABELS[bundle['best']]}, "
+    f"chance of buying, and what to send them. Models: {MODEL_LABELS[bundle['best']['mens']]} (Men's), "
+    f"{MODEL_LABELS[bundle['best']['womens']]} (Women's), "
     "trained on all 64,000 customers."
 )
 
@@ -138,7 +139,7 @@ fig.add_vline(x=0, line=dict(color="#9a9a9a", width=1))
 fig.update_xaxes(title=f"Expected extra profit per customer ({symbol})")
 fig = plots.style(fig, "Expected extra profit if emailed", height=230)
 fig.update_layout(showlegend=False, hovermode="closest", bargap=0.4)
-st.plotly_chart(fig, use_container_width=True)
+st.plotly_chart(fig, width="stretch")
 
 with st.expander("Details"):
     st.dataframe(
@@ -155,7 +156,7 @@ with st.expander("Details"):
             }
         ),
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
     )
     st.caption(
         f"Expected profit = uplift × average order ({common.money(aov, symbol, fx, 2)}) "

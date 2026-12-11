@@ -104,8 +104,49 @@ def test_tuning_returns_best(raw):
     cd = features.campaign_data(clean(raw), "mens")
     res = tuning.tune("t_learner", cd.X, cd.t, cd.y["conversion"], "conversion", folds=3)
     assert res["cv_qini"] == res["table"]["cv_qini"].max()
-    assert len(res["oof"]) == len(cd.t)
-    assert qini_coefficient(res["oof"], cd.y["conversion"], cd.t) > 0
+    assert res["oof"].shape == (1, len(cd.t))
+    assert qini_coefficient(res["oof"][0], cd.y["conversion"], cd.t) > 0
+
+
+def test_repeated_cv_and_ensemble(raw):
+    cd = features.campaign_data(clean(raw), "mens")
+    y = cd.y["conversion"]
+    one = tuning.tune("t_learner", cd.X, cd.t, y, "conversion", folds=3)
+    rep = tuning.tune("t_learner", cd.X, cd.t, y, "conversion", folds=3, repeats=2)
+    assert one["oof"].shape == (1, len(y)) and rep["oof"].shape == (2, len(y))
+    # repeat 0 uses the same splits as single CV
+    assert np.allclose(rep["oof"][0], one["oof"][0])
+    s_ = tuning.tune("s_learner", cd.X, cd.t, y, "conversion", folds=3, repeats=2)
+    mean, sd = tuning.ensemble_cv([rep["oof"], s_["oof"]], cd.t, y, folds=3, repeats=2)
+    assert np.isfinite(mean) and sd >= 0
+    # an ensemble of one model scores exactly like that model
+    m1, _ = tuning.ensemble_cv([rep["oof"]], cd.t, y, folds=3, repeats=2)
+    assert m1 == pytest.approx(rep["cv_qini"])
+
+
+def test_ensemble_model_averages_members(raw):
+    cd = features.campaign_data(clean(raw), "mens")
+    y = cd.y["conversion"]
+    p = {**models.param_grid("t_learner", "conversion")[0], "min_child_samples": 50}
+    members = [["t_learner", p], ["s_learner", p]]
+    ens = models.UpliftModel("ensemble", True, {"members": members}).fit(cd.X, cd.t, y)
+    single = [models.UpliftModel(n, True, q).fit(cd.X, cd.t, y).predict(cd.X) for n, q in members]
+    assert np.allclose(ens.predict(cd.X), np.mean(single, axis=0))
+
+
+def test_select_best_v1_v2():
+    from uplift_targeting.pipeline import select_best
+
+    cv = pd.DataFrame(
+        {
+            "outcome": ["conversion"] * 6,
+            "campaign": ["mens"] * 3 + ["womens"] * 3,
+            "model": ["t_learner", "s_learner", "ensemble"] * 2,
+            "cv_qini": [0.10, 0.00, 0.02, 0.00, 0.06, 0.09],
+        }
+    )
+    assert select_best(cv, "conversion", "v1") == {"mens": "t_learner", "womens": "t_learner"}
+    assert select_best(cv, "conversion", "v2") == {"mens": "t_learner", "womens": "ensemble"}
 
 
 def test_explain(raw):

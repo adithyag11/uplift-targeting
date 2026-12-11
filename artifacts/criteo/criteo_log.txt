@@ -1,10 +1,13 @@
 [criteo] loaded 1,397,960 rows in 0.9s; treated 85.0%, visit 4.70%, conversion 0.292%
 [criteo] visit      random               fit    0.0s  AUUC -0.0011  Qini -0.0027
-[criteo] visit      response             fit    2.6s  AUUC 0.0320  Qini 0.0810
+[criteo] visit      response             fit    2.7s  AUUC 0.0320  Qini 0.0810
 [criteo] visit      t_learner            fit    0.6s  AUUC 0.0352  Qini 0.0894
-[criteo] visit      class_transformation fit    0.4s  AUUC 0.0306  Qini 0.0774
+[criteo] visit      dr_learner           fit    7.6s  AUUC 0.0348  Qini 0.0883
 [criteo] conversion random               fit    0.0s  AUUC -0.0004  Qini -0.0129
-[criteo] conversion response             fit    2.3s  AUUC 0.0057  Qini 0.1771
+[criteo] conversion response             fit    2.5s  AUUC 0.0057  Qini 0.1771
 [criteo] conversion t_learner            fit    0.6s  AUUC 0.0050  Qini 0.1554
-[criteo] conversion class_transformation fit    0.3s  AUUC 0.0004  Qini 0.0123
-[criteo] done in 59s
+[criteo] conversion dr_learner           fit    5.8s  AUUC 0.0049  Qini 0.1533
+[criteo] done in 78s
+real 80.12
+user 132.90
+sys 5.48

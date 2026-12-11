@@ -72,7 +72,12 @@ def test_pipeline_outputs(sandbox):
     for t in ("balance", "ate", "cv_results", "test_metrics", "sensitivity", "split"):
         assert (config.TABLES_DIR / f"{t}.csv").exists(), t
     saved = json.loads((art / "summary.json").read_text())
-    assert saved["best_model_conversion"] in models.UPLIFT_MODELS
+    allowed = models.UPLIFT_MODELS + ["ensemble"]
+    assert set(saved["best_model_conversion"]) == {"mens", "womens"}
+    assert set(saved["best_model_conversion"].values()) <= set(allowed)
+    assert saved["selection"] == "v2"
+    cv = pd.read_csv(config.TABLES_DIR / "cv_results.csv")
+    assert "ensemble" in set(cv.model)
     assert 0 <= s["recommended_share_uplift"] <= 1
     assert s["n_train"] + s["n_test"] == s["n_rows"] == 5000
 

@@ -25,7 +25,19 @@ CRITEO_DIR = ARTIFACTS / "criteo"
 SEED = 42
 TEST_SIZE = 0.30
 CV_FOLDS = 5
+CV_REPEATS_CONVERSION = 3  # v2 selection: 3 x 5-fold CV for the purchase outcome
 N_BOOTSTRAP = 300
+
+
+def set_artifacts_root(path: Path) -> None:
+    """Point every output folder at ``path`` (used to keep v1 results in artifacts/v1)."""
+    global ARTIFACTS, MODELS_DIR, FIGURES_DIR, TABLES_DIR, CRITEO_DIR
+    ARTIFACTS = Path(path)
+    MODELS_DIR = ARTIFACTS / "models"
+    FIGURES_DIR = ARTIFACTS / "figures"
+    TABLES_DIR = ARTIFACTS / "tables"
+    CRITEO_DIR = ARTIFACTS / "criteo"
+
 
 # Raw columns
 NUMERIC_FEATURES = ["recency", "history", "mens", "womens", "newbie"]

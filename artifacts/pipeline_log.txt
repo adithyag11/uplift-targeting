@@ -1,52 +1,10 @@
-[   0.1s] loaded 64,000 rows; train 44,800, test 19,200
-[   5.9s] experiment checks done
-[   5.9s] conversion mens   random               cv_qini=0.0529
-[   7.9s] conversion mens   response             cv_qini=0.0251
-[  10.7s] conversion mens   s_learner            cv_qini=-0.0441
-[  14.6s] conversion mens   t_learner            cv_qini=0.0037
-[  17.2s] conversion mens   class_transformation cv_qini=-0.0381
-[  45.6s] conversion mens   uplift_rf            cv_qini=-0.0593
-[  54.4s] conversion mens   x_learner            cv_qini=-0.0413
-[  69.8s] conversion mens   dr_learner           cv_qini=-0.0485
-[  69.8s] conversion womens random               cv_qini=0.0443
-[  71.8s] conversion womens response             cv_qini=0.0182
-[  74.4s] conversion womens s_learner            cv_qini=0.0169
-[  78.3s] conversion womens t_learner            cv_qini=0.0403
-[  80.8s] conversion womens class_transformation cv_qini=0.0377
-[ 105.7s] conversion womens uplift_rf            cv_qini=-0.0020
-[ 114.3s] conversion womens x_learner            cv_qini=0.0151
-[ 129.7s] conversion womens dr_learner           cv_qini=0.0236
-[ 129.8s] visit      mens   random               cv_qini=-0.0006
-[ 131.8s] visit      mens   response             cv_qini=0.0229
-[ 134.6s] visit      mens   s_learner            cv_qini=0.0108
-[ 138.9s] visit      mens   t_learner            cv_qini=0.0114
-[ 141.3s] visit      mens   class_transformation cv_qini=0.0053
-[ 165.9s] visit      mens   uplift_rf            cv_qini=-0.0152
-[ 174.6s] visit      mens   x_learner            cv_qini=0.0045
-[ 189.8s] visit      mens   dr_learner           cv_qini=0.0009
-[ 189.8s] visit      womens random               cv_qini=0.0026
-[ 191.8s] visit      womens response             cv_qini=0.0424
-[ 194.6s] visit      womens s_learner            cv_qini=0.0580
-[ 198.6s] visit      womens t_learner            cv_qini=0.0673
-[ 201.1s] visit      womens class_transformation cv_qini=0.0590
-[ 224.8s] visit      womens uplift_rf            cv_qini=0.0598
-[ 233.5s] visit      womens x_learner            cv_qini=0.0555
-[ 248.8s] visit      womens dr_learner           cv_qini=0.0511
-[ 248.8s] spend      mens   random               cv_qini=0.0117
-[ 250.8s] spend      mens   response             cv_qini=-0.0141
-[ 253.3s] spend      mens   s_learner            cv_qini=-0.0032
-[ 257.2s] spend      mens   t_learner            cv_qini=-0.0453
-[ 265.7s] spend      mens   x_learner            cv_qini=-0.0334
-[ 281.4s] spend      mens   dr_learner           cv_qini=-0.0269
-[ 281.4s] spend      womens random               cv_qini=0.0391
-[ 283.3s] spend      womens response             cv_qini=0.0569
-[ 423.6s] spend      womens s_learner            cv_qini=0.0183
-[ 428.0s] spend      womens t_learner            cv_qini=-0.0134
-[ 436.5s] spend      womens x_learner            cv_qini=-0.0015
-[ 452.3s] spend      womens dr_learner           cv_qini=-0.0040
-[ 452.4s] best conversion model (CV): t_learner; best spend model (CV): s_learner
-[ 504.9s] test evaluation done
-[ 517.0s] policy: AOV $115.27; share uplift 90%, response 100%
-[ 532.6s] explainability done
-[ 533.4s] target list: 45,759 of 64,000 customers recommended for an email
-[ 533.4s] pipeline finished
+# v2 run on its own (no other jobs running). The per-model CV scores are in tables/cv_results.csv.
+[ 623.9s] test evaluation done
+[ 653.6s] policy: AOV $115.27; share uplift 85%, response 100%
+[ 669.6s] explainability done
+[ 676.6s] target list: 47,471 of 64,000 customers recommended for an email
+[ 676.6s] pipeline finished
+real 678.82
+user 1405.08
+sys 264.88
+

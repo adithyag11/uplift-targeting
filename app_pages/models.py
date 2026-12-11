@@ -15,8 +15,10 @@ diffs = common.table("paired_differences")
 
 st.title("Which model finds the persuadable customers?")
 st.caption(
-    "Every model was tuned with 5-fold cross-validation on the 70% training set. The charts below "
-    "use the 30% test set, which no model saw during training or tuning."
+    "Every model was tuned with cross-validation on the 70% training set (3×5 folds for purchases, "
+    "5 folds for visits and spend), and each campaign uses the candidate with the best CV score. "
+    "The charts use the 30% test set, which no model saw during training, tuning or selection "
+    "(it was evaluated once for the v1 and once for the v2 selection; see the README)."
 )
 
 c1, c2 = st.columns(2)
@@ -34,13 +36,7 @@ campaign = c2.radio(
     horizontal=True,
     format_func=lambda x: config.CAMPAIGN_LABELS[x],
 )
-best = (
-    cv[(cv.outcome == outcome)]
-    .query("model not in ['random', 'response']")
-    .groupby("model")["cv_qini"]
-    .mean()
-    .idxmax()
-)
+best = s[f"best_model_{outcome}"][campaign]
 
 # --- Qini curves ----------------------------------------------------------------------------
 curves = common.qini_curves()[f"{outcome}|{campaign}"]
@@ -52,7 +48,7 @@ fig = plots.qini_figure(
     {m: (np.array(curves[m][0]), np.array(curves[m][1])) for m in shown},
     y_title="Incremental " + ("spend ($)" if outcome == "spend" else outcome + "s"),
 )
-st.plotly_chart(fig, use_container_width=True)
+st.plotly_chart(fig, width="stretch")
 st.caption(
     "How to read it: customers are sorted by each model's score from left to right. The height "
     "is the extra outcomes the email produced among the customers targeted so far, estimated from "
@@ -79,7 +75,7 @@ wide = m.pivot(index="label", columns="metric", values="value")
 order = m[m.metric == "qini_coef"].sort_values("estimate", ascending=False)["label"]
 wide = wide.loc[order, ["qini_coef", "auuc", "uplift@10%", "uplift@20%", "uplift@30%"]]
 wide.columns = ["Qini coefficient", "AUUC", "Uplift @10%", "Uplift @20%", "Uplift @30%"]
-st.dataframe(wide, use_container_width=True)
+st.dataframe(wide, width="stretch")
 st.caption(
     "Qini coefficient and AUUC: 0 = random targeting, 1 = a perfect ranking (scikit-uplift "
     "definitions). Uplift @k = observed difference in the outcome rate, emailed minus not emailed, "
@@ -89,7 +85,7 @@ st.caption(
 c1, c2 = st.columns([3, 2])
 with c1:
     q = m[m.metric == "qini_coef"]
-    st.plotly_chart(plots.metric_bar_figure(q, "Qini coefficient"), use_container_width=True)
+    st.plotly_chart(plots.metric_bar_figure(q, "Qini coefficient"), width="stretch")
 with c2:
     st.markdown(f"**Model chosen by cross-validation:** {MODEL_LABELS[best]}")
     d = diffs[(diffs.outcome == outcome) & (diffs.campaign == campaign)]
@@ -107,7 +103,7 @@ with c2:
 # --- Deciles --------------------------------------------------------------------------------
 st.subheader(f"Does predicted uplift match what happened? ({MODEL_LABELS[best]})")
 dec = pd.read_csv(config.TABLES_DIR / f"deciles_{outcome}_{campaign}.csv")
-st.plotly_chart(plots.decile_figure(dec, pct=pct), use_container_width=True)
+st.plotly_chart(plots.decile_figure(dec, pct=pct), width="stretch")
 st.caption("If the model works, bars should be tallest on the left and fall to the right.")
 
 # --- CV table -------------------------------------------------------------------------------
@@ -119,20 +115,20 @@ with st.expander("Cross-validation results (training set only)"):
         .sort_values("cv_qini", ascending=False)
         .style.format({"cv_qini": "{:.3f}", "cv_qini_sd": "{:.3f}", "tuning_seconds": "{:.1f}"}),
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
     )
 
 # --- Explainability -------------------------------------------------------------------------
 st.header("What drives uplift?")
 st.caption(
-    f"SHAP values of the chosen purchase-uplift model ({MODEL_LABELS[s['best_model_conversion']]}), "
+    f"SHAP values of the chosen purchase-uplift model ({MODEL_LABELS[s['best_model_conversion'][campaign]]}), "
     "explained through a surrogate tree model that reproduces its predictions "
     f"(R² = {s['explain'][campaign]['surrogate_r2']:.3f})."
 )
 imp = pd.read_csv(config.TABLES_DIR / f"shap_importance_{campaign}.csv")
 c1, c2 = st.columns([3, 2])
 with c1:
-    st.plotly_chart(plots.importance_figure(imp, 10), use_container_width=True)
+    st.plotly_chart(plots.importance_figure(imp, 10), width="stretch")
 with c2:
     st.markdown("**Direction of the top drivers**")
     for _, r in imp.head(6).iterrows():

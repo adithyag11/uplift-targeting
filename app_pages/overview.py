@@ -60,7 +60,7 @@ for tab, outcome in zip(tabs, ["conversion", "visit", "spend"], strict=True):
                 tr.error_x.array = tuple(v * fx for v in tr.error_x.array)
                 tr.error_x.arrayminus = tuple(v * fx for v in tr.error_x.arrayminus)
             fig.update_xaxes(title=f"Average effect ({symbol} per customer)")
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
         t = ate[ate.outcome == outcome][
             [
                 "comparison",
@@ -85,7 +85,7 @@ for tab, outcome in zip(tabs, ["conversion", "visit", "spend"], strict=True):
                 c: "{:.3%}" for c in ("mean_treated", "mean_control", "ate", "ci_low", "ci_high")
             }
         fmt |= {"relative_lift": "{:.0%}", "p_value": "{:.1e}"}
-        st.dataframe(t.style.format(fmt), hide_index=True, use_container_width=True)
+        st.dataframe(t.style.format(fmt), hide_index=True, width="stretch")
 
 # --- Randomisation check ----------------------------------------------------------------------
 st.subheader("Was the split really random?")
@@ -124,7 +124,7 @@ with c2:
     fig.update_xaxes(title="Standardised mean difference", range=[-0.15, 0.15])
     fig = plots.style(fig, height=520)
     fig.update_layout(hovermode="closest")
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 st.caption(
     "Every customer trait is within ±0.1 across the three groups, so differences in "
     "outcomes can be credited to the emails."
@@ -170,7 +170,7 @@ for i, camp in enumerate(["mens", "womens"]):
 fig.update_yaxes(title="Extra conversions (percentage points)")
 fig = plots.style(fig, height=400)
 fig.update_layout(barmode="group", bargap=0.25, bargroupgap=0.08, hovermode="closest")
-st.plotly_chart(fig, use_container_width=True)
+st.plotly_chart(fig, width="stretch")
 st.caption(
     "Bars show the observed effect within each group, with 95% intervals. Wide intervals "
     "are expected: about 1% of customers buy, so small groups give noisy estimates."

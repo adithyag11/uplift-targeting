@@ -11,6 +11,8 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from uplift_targeting.models import MODEL_LABELS
+
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / "artifacts"
 TAB = ART / "tables"
@@ -241,3 +243,86 @@ def test_report_figures_exist():
 
     for src in re.findall(r'src="([^"]+)"', REPORT.read_text()):
         assert (REPORT.parent / src).exists(), src
+
+
+# --- project report (docs/project_report/project_report.md) ------------------------------------
+# Its results tables are generated from artifacts/ by scripts/build_report.py; these checks cover
+# the figures quoted in the prose.
+
+PROJECT = ROOT / "docs" / "project_report" / "project_report.md"
+
+
+@pytest.fixture(scope="module")
+def proj(ctx):
+    if not PROJECT.exists():
+        pytest.skip("project report missing")
+    return {**ctx, "text": " ".join(PROJECT.read_text().split())}
+
+
+def test_project_data_and_experiment(proj):
+    sizes = pd.read_csv(TAB / "arm_sizes.csv").set_index("arm")
+    bal = proj["bal"]
+    s = proj["s"]
+    exp = [
+        f"{sizes.loc['Mens E-Mail', 'n']:,} received a Men's",
+        f"{sizes.loc['Womens E-Mail', 'n']:,} a Women's",
+        f"{sizes.loc['No E-Mail', 'n']:,} no email",
+        f"p = {sizes.equal_split_p_value.iloc[0]:.2f}",
+        f"at most {s['balance_max_abs_smd']:.3f} in absolute value",
+        f"between {bal.p_value.min():.2f} and {bal.p_value.max():.2f}",
+        f"({s['n_train']:,} training, {s['n_test']:,} test customers)",
+    ]
+    seg = proj["seg"]
+    for by in ("womens", "newbie"):
+        r = seg[(seg.by == by) & (seg.level.astype(str) == "1") & (seg.campaign == "womens")]
+        exp.append(f"({signed(r.ate.iloc[0] * 100, 2)} points)")
+    p = seg.pivot_table(index=["by", "level"], columns="campaign", values="ate")
+    exp.append(f"in {int((p.mens > p.womens).sum())} of the {len(p)} groups checked")
+    check(proj, exp)
+
+
+def test_project_models_and_profit(proj):
+    s, m = proj["s"], proj["m"]
+    e = s["explain"]
+    q = m[(m.outcome == "conversion") & (m.campaign == "womens") & (m.metric == "qini_coef")]
+    top2 = q.sort_values("estimate", ascending=False).head(2)
+    exp = [
+        f"(R² of {e['womens']['surrogate_r2']:.2f} for the Women's and "
+        f"{e['mens']['surrogate_r2']:.3f} for the Men's model)",
+        f"the {MODEL_LABELS[top2.model.iloc[0]]} ({top2.estimate.iloc[0]:.3f}) and "
+        f"{MODEL_LABELS[top2.model.iloc[1]]} ({top2.estimate.iloc[1]:.3f}) did best on test",
+    ]
+    pr = proj["pair"]
+    v = pr[(pr.outcome == "visit") & (pr.campaign == "womens") & (pr.vs == "response")].iloc[0]
+    exp.append(
+        f"(difference {signed(v.diff_mean, 3)}, interval {signed(v.ci_low, 3)} to "
+        f"{signed(v.ci_high, 3)})"
+    )
+    ate = proj["ate"]
+    aov, margin, cost = s["aov_train"], s["margin"], s["cost_per_email"]
+    for k in ("Women's vs No email", "Men's vs No email"):
+        r = ate.loc[(k, "conversion")]
+        be = (cost / aov + s["discount"] * r.mean_treated) / margin * 100
+        exp.append(f"{be:.2f} points against")
+        exp.append(f"{r.ate * 100:.2f}")
+    t = s["target_list"]
+    exp += [
+        f"{t['contacted']:,} of 64,000 customers ({t['mens']:,} Men's, {t['womens']:,} Women's)",
+        f"spent ${proj['prof'].loc['Spend in past year ($)', 'group']:.0f} in the past year",
+        f"{e['profiles']['share_sleeping_dogs_test']:.1%} of test customers, almost all rural",
+        f"about {round(s['runtime_seconds'] / 60)} minutes",
+    ]
+    check(proj, exp)
+
+
+def test_project_criteo(proj):
+    c = proj["criteo"]
+    exp = [
+        f"{c['rows']:,} users",
+        f"{c['treated_share']:.0%} treated",
+        f"{c['visit_rate']:.1%} visit rate and {c['conversion_rate']:.2%} conversion",
+        f"{c['train_rows']:,} Criteo training rows",
+        f"{c['test_rows']:,} test rows",
+        f"about {round(c['total_seconds'], -1):.0f} seconds",
+    ]
+    check(proj, exp)

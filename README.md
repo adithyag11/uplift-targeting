@@ -12,9 +12,13 @@ marketing manager can use without touching code.
 
 ## Results
 
-The business report for a marketing manager is
-[docs/report/report.pdf](docs/report/report.pdf) (6 pages; editable source
-[docs/report/report.md](docs/report/report.md), rebuilt with `make report`).
+Two reports, both rebuilt from the results with `make report`:
+
+* **Project report:** [docs/project_report/project_report.pdf](docs/project_report/project_report.pdf).
+  The full write-up: data, method, implementation, results, testing and limitations
+  (source [project_report.md](docs/project_report/project_report.md)).
+* **Business report:** [docs/report/report.pdf](docs/report/report.pdf). Six pages for a
+  marketing manager: findings and recommendation (source [report.md](docs/report/report.md)).
 
 **Bottom line.** Both emails work on average. With the planned 15% coupon and a 30% margin,
 every strategy loses money on the test set (point estimates; the intervals are wide), because
@@ -122,7 +126,7 @@ scikit-learn 1.8 removed.
 ## Quality checks
 
 ```bash
-make test     # 92 unit, integration, app and report tests, coverage report (97% of src/)
+make test     # 96 unit, integration, app and report tests, coverage report (97% of src/)
 make lint     # ruff + black
 ```
 
@@ -157,9 +161,10 @@ notebooks/         01 data & EDA · 02 A/B readout & baselines · 03 uplift mode
                    04 policy, simulator, explainability, Criteo
 tests/             pytest suite
 scripts/           build_notebooks.py generates the notebooks (`make notebooks` runs them);
-                   build_report.py builds the report's figures, HTML and PDF
+                   build_report.py builds both reports' figures, tables, HTML and PDF
 docs/              v2_plan.md, the model-selection change declared before it was run;
-                   report/ holds the business report (report.md source, report.pdf)
+                   report/ (business report) and project_report/ (project report):
+                   Markdown sources and PDFs
 artifacts/         v2 results: tables/ (CSV), figures/ (PNG), summary.json, target_list.csv,
                    pipeline_log.txt, criteo/; artifacts/v1/ holds the same for v1.
                    models/ is rebuilt by the pipeline and not committed

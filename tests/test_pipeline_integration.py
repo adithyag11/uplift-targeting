@@ -103,6 +103,26 @@ def test_target_list(sandbox):
     assert share_mens[1] > share_mens[0]
 
 
+def test_target_list_reprices_exactly(sandbox):
+    """Re-pricing the saved list (as the app does) reproduces the saved recommendation."""
+    from uplift_targeting import policy
+
+    tl = pd.read_csv(config.ARTIFACTS / "target_list.csv")
+    s = sandbox["summary"]
+    rec = policy.recommend(
+        tl.uplift_mens.to_numpy(),
+        tl.uplift_womens.to_numpy(),
+        s["aov_train"],
+        s["margin"],
+        s["cost_per_email"],
+        discount=s["discount"],
+        p_buy_mens=tl.p_buy_mens.to_numpy(),
+        p_buy_womens=tl.p_buy_womens.to_numpy(),
+    )
+    again = rec["recommendation"].map(config.CAMPAIGN_LABELS).to_numpy()
+    assert (again == tl.recommended_campaign.to_numpy()).all()
+
+
 def test_criteo(sandbox):
     res = sandbox["criteo"]
     assert set(res.outcome) == {"visit", "conversion"}

@@ -685,10 +685,12 @@ def run(
             "recommended_campaign": rec["recommendation"].map(config.CAMPAIGN_LABELS),
             "best_campaign": rec["best_campaign"].map(config.CAMPAIGN_LABELS),
             "predicted_uplift": rec["best_uplift"].round(5),
-            "uplift_mens": rec["uplift_mens"].round(5),
-            "uplift_womens": rec["uplift_womens"].round(5),
-            "p_buy_mens": p_buy["mens"].round(5),
-            "p_buy_womens": p_buy["womens"].round(5),
+            # model outputs at full precision: the app (and anyone re-pricing the list)
+            # recomputes the recommendation from them, and rounding flips borderline customers
+            "uplift_mens": rec["uplift_mens"],
+            "uplift_womens": rec["uplift_womens"],
+            "p_buy_mens": p_buy["mens"],
+            "p_buy_womens": p_buy["womens"],
             "expected_profit_usd": rec["expected_profit"].round(4),
             "decile": policy.deciles(rec["expected_profit"].to_numpy()),
             "rank": rec["rank"],

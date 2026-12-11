@@ -1,0 +1,7 @@
+# The charts are styled for a light background (validated palette, white plot area),
+# so the app always uses the light theme, whatever the browser prefers.
+[theme]
+base = "light"
+
+[browser]
+gatherUsageStats = false

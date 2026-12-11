@@ -24,8 +24,8 @@ criteo:  ## Criteo 10% scalability check (downloads ~32 MB; run after pipeline)
 notebooks:  ## re-execute the notebooks in place
 	$(PY) -m jupyter nbconvert --to notebook --execute --inplace notebooks/*.ipynb
 
-report:  ## business report: docs/report/report.pdf (needs a local Chrome or Chromium)
-	$(PY) scripts/build_report.py
+report:  ## both reports: docs/report/report.pdf and docs/project_report/project_report.pdf (needs Chrome)
+	$(PY) scripts/build_report.py --both
 
 all: pipeline pipeline-v1 criteo notebooks report  ## everything
 

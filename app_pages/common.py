@@ -125,9 +125,10 @@ def economics(symbol: str, fx: float) -> tuple[float, float, float]:
             f"Send cost per email ({symbol})",
             min_value=0.0,
             max_value=float(5 * fx),
-            value=float(round(config.DEFAULT_COST_PER_EMAIL * fx, 3)),
-            step=float(0.001 * fx),
-            format="%.3f",
+            # exact default (Rs 0.25 converted); rounding it would shift the target list
+            value=float(config.DEFAULT_COST_PER_EMAIL * fx),
+            step=float(0.0005 * fx),
+            format="%.4f",
             key=f"cost_{symbol}",
             help="What it costs to send one email (email service, design, list upkeep).",
         )

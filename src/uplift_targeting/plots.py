@@ -34,7 +34,7 @@ STRATEGY_COLORS = {
 ARM_COLORS = {"No E-Mail": NEUTRAL, "Mens E-Mail": SERIES[0], "Womens E-Mail": SERIES[1]}
 
 
-def style(fig: go.Figure, title: str | None = None, height: int = 420) -> go.Figure:
+def style(fig: go.Figure, title: str | None = None, height: int = 480) -> go.Figure:
     fig.update_layout(
         template="plotly_white",
         title=(
@@ -42,9 +42,15 @@ def style(fig: go.Figure, title: str | None = None, height: int = 420) -> go.Fig
         ),
         font=dict(family="Inter, Helvetica, Arial, sans-serif", size=13, color=TEXT),
         height=height,
-        margin=dict(l=60, r=30, t=60 if title else 20, b=50),
+        margin=dict(l=60, r=30, t=60 if title else 30, b=50),
+        # legend below the plot so it never collides with the title or annotations
         legend=dict(
-            orientation="h", yanchor="bottom", y=1.0, xanchor="left", x=0, font=dict(color=TEXT_2)
+            orientation="h",
+            yanchor="top",
+            y=-0.2,
+            xanchor="left",
+            x=0,
+            font=dict(color=TEXT_2),
         ),
         hovermode="x unified",
         plot_bgcolor="white",

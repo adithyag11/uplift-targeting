@@ -1,0 +1,13 @@
+{
+  "rows": 1397960,
+  "train_rows": 978572,
+  "test_rows": 419388,
+  "treated_share": 0.8500007153280494,
+  "visit_rate": 0.04699204555209019,
+  "conversion_rate": 0.0029163924575810467,
+  "models": [
+    "t_learner",
+    "class_transformation"
+  ],
+  "total_seconds": 59.210986852645874
+}

@@ -12,6 +12,10 @@ marketing manager can use without touching code.
 
 ## Results
 
+The business report for a marketing manager is
+[docs/report/report.pdf](docs/report/report.pdf) (6 pages; editable source
+[docs/report/report.md](docs/report/report.md), rebuilt with `make report`).
+
 **Bottom line.** Both emails work on average. With the planned 15% coupon and a 30% margin,
 every strategy loses money on the test set (point estimates; the intervals are wide), because
 the coupon is also paid by customers who would have bought anyway. For purchases, the uplift
@@ -93,7 +97,8 @@ Requires Python 3.11+ (tested on 3.13, macOS Apple Silicon, 8–16 GB RAM, no GP
 ```bash
 git clone <repo> && cd uplift-targeting
 make install          # creates .venv, installs pinned requirements and the package
-make all              # data, v2 results (~11 min), v1 results (~9 min), Criteo (~1.5 min), notebooks
+make all              # data, v2 results (~11 min), v1 results (~9 min), Criteo (~1.5 min),
+                      # notebooks and the business report (the PDF step needs Chrome)
 make app              # opens the Streamlit app at http://localhost:8501
 ```
 
@@ -117,13 +122,14 @@ scikit-learn 1.8 removed.
 ## Quality checks
 
 ```bash
-make test     # 85 unit, integration and app tests, coverage report (97% of src/)
+make test     # 92 unit, integration, app and report tests, coverage report (97% of src/)
 make lint     # ruff + black
 ```
 
 The tests cover the data validation, every metric (checked against `sklift.metrics` to 1e-10),
 the bootstrap, the profit simulator and policy, model reproducibility, and an end-to-end run of
-the pipeline and the Criteo check on synthetic data.
+the pipeline and the Criteo check on synthetic data. A report test recomputes every figure the
+business report quotes from `artifacts/` and fails if the report no longer matches.
 
 ## Project structure
 
@@ -150,8 +156,10 @@ app.py, app_pages/ Streamlit app: Overview, Model comparison, Targeting simulato
 notebooks/         01 data & EDA · 02 A/B readout & baselines · 03 uplift models ·
                    04 policy, simulator, explainability, Criteo
 tests/             pytest suite
-scripts/           build_notebooks.py generates the notebooks (`make notebooks` runs them)
-docs/              v2_plan.md, the model-selection change declared before it was run
+scripts/           build_notebooks.py generates the notebooks (`make notebooks` runs them);
+                   build_report.py builds the report's figures, HTML and PDF
+docs/              v2_plan.md, the model-selection change declared before it was run;
+                   report/ holds the business report (report.md source, report.pdf)
 artifacts/         v2 results: tables/ (CSV), figures/ (PNG), summary.json, target_list.csv,
                    pipeline_log.txt, criteo/; artifacts/v1/ holds the same for v1.
                    models/ is rebuilt by the pipeline and not committed

@@ -1,4 +1,5 @@
-# Uplift-based campaign targeting
+# Email Campaign Targeting & Profit Analysis
+
 
 Which customers buy **because of** a marketing email, and who should get one?
 This project answers that with uplift models on Kevin Hillstrom's MineThatData email experiment
